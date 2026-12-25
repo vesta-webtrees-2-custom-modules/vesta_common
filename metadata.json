@@ -533,5 +533,11 @@
 		"from": "2.2.5",
 		"to": "2.2.7",
 		"changelog": ["All modules: Additional translations."]
+	},
+	{
+		"version": "2.2.7.0.0",
+		"from": "2.2.5",
+		"to": "2.2.8",
+		"changelog": ["All modules: Additional translations."]
 	}
 ]
