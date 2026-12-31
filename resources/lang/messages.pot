@@ -447,3 +447,14 @@ msgstr ""
 #, php-format
 msgid "See also %1$s for an overview of location data management in webtrees."
 msgstr ""
+
+#: patchedWebtrees/Http/Controllers/GenericPlaceHierarchyController.php:160
+msgid "Show all lowest-level places on the map"
+msgstr ""
+
+#: patchedWebtrees/Http/Controllers/GenericPlaceHierarchyController.php:123
+#, php-format
+msgid "%s lowest-level place"
+msgid_plural "%s lowest-level places"
+msgstr[0] ""
+msgstr[1] ""
