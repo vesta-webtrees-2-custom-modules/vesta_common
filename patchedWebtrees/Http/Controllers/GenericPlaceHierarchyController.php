@@ -29,8 +29,10 @@ use function array_pop;
 use function array_reverse;
 use function ceil;
 use function count;
+use function max;
 use function redirect;
 use function route;
+use function usort;
 use function view;
 
 //generalizes PlaceHierarchyListModule
@@ -82,13 +84,24 @@ class GenericPlaceHierarchyController implements RequestHandlerInterface {
         $data    = null;
 
         $places = null;
+        $leaf_places = null;
+        if ($action2 === 'leaves') {
+            $leaf_places = $this->leafPlaces($place);
+        }
+
         if ($showmap) {
             //Speedup #4
             //no need to retrieve them more than once!
             $places = $place->getChildPlaces();
+            $map_places = $action2 === 'leaves' ? $leaf_places : $places;
+            // The leaves map is meant to show every lowest-level place, so keep
+            // markers and details even when the list exceeds DETAILS_THRESHOLD.
+            $map_threshold = $action2 === 'leaves'
+                ? max($detailsThreshold, count($map_places))
+                : $detailsThreshold;
 
             $content .= view('modules/place-hierarchy/map', [
-                'data'           => $this->mapData($utils, $detailsThreshold, $place, $places),
+                'data'           => $this->mapData($utils, $map_threshold, $place, $map_places),
                 'leaflet_config' => VestaUtils::get(LeafletJsService::class)->config(),
             ]);
         }
@@ -101,6 +114,14 @@ class GenericPlaceHierarchyController implements RequestHandlerInterface {
                 $alt_url  = $this->module->listUrl($tree, ['action2' => 'hierarchy', 'place_id' => $place_id] + $urlFilters);
 
                 $content .= view($utils->listView(), $this->getList($utils, $tree, $request));
+                break;
+            case 'leaves':
+                $alt_link = $utils->hierarchyActionLabel();
+                $alt_url  = $this->module->listUrl($tree, ['action2' => 'hierarchy', 'place_id' => $place_id] + $urlFilters);
+                $leaf_count = count($leaf_places ?? []);
+                $content .= '<p class="text-center">'
+                    . e(I18N::plural('%s lowest-level place', '%s lowest-level places', $leaf_count, I18N::number($leaf_count)))
+                    . '</p>';
                 break;
             case 'hierarchy':
             case 'hierarchy-e':
@@ -131,6 +152,14 @@ class GenericPlaceHierarchyController implements RequestHandlerInterface {
 
         $breadcrumbs = $this->breadcrumbs($place);
 
+        $has_children = ($places ?? $place->getChildPlaces()) !== [];
+        $leaves_url   = '';
+        $leaves_link  = '';
+        if ($action2 !== 'leaves' && $has_children) {
+            $leaves_url  = $this->module->listUrl($tree, ['action2' => 'leaves', 'place_id' => $place_id] + $urlFilters);
+            $leaves_link = I18N::translate('Show all lowest-level places on the map');
+        }
+
         return $this->viewResponse(
             $utils->pageView(),
             [
@@ -143,11 +172,52 @@ class GenericPlaceHierarchyController implements RequestHandlerInterface {
                 'content'     => $content,
                 'current'     => $breadcrumbs['current'],
                 'events_link' => $events_link,
+                'leaves_link' => $leaves_link,
+                'leaves_url'  => $leaves_url,
                 'place'       => $place,
                 'title'       => $utils->pageLabel(),
                 'tree'        => $tree,
             ]
         );
+    }
+
+    /**
+     * Collect descendant places that have no further children.
+     *
+     * @return list<PlaceWithinHierarchy>
+     */
+    private function leafPlaces(PlaceWithinHierarchy $place): array
+    {
+        $leaves = [];
+        $this->collectLeafPlaces($place, $leaves);
+
+        usort(
+            $leaves,
+            static fn (PlaceWithinHierarchy $a, PlaceWithinHierarchy $b): int =>
+                I18N::comparator()($a->gedcomName(), $b->gedcomName())
+        );
+
+        return $leaves;
+    }
+
+    /**
+     * @param list<PlaceWithinHierarchy> $leaves
+     */
+    private function collectLeafPlaces(PlaceWithinHierarchy $place, array &$leaves): void
+    {
+        $children = $place->getChildPlaces();
+
+        if ($children === []) {
+            if ($place->id() !== 0) {
+                $leaves[] = $place;
+            }
+
+            return;
+        }
+
+        foreach ($children as $child) {
+            $this->collectLeafPlaces($child, $leaves);
+        }
     }
 
     /**

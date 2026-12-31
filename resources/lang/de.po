@@ -459,6 +459,17 @@ msgstr "beschränken auf %1$s"
 msgid "restricted to %1$s"
 msgstr "beschränkt auf %1$s"
 
+#: patchedWebtrees/Http/Controllers/GenericPlaceHierarchyController.php:160
+msgid "Show all lowest-level places on the map"
+msgstr "Alle Orte der untersten Ebene auf der Karte zeigen"
+
+#: patchedWebtrees/Http/Controllers/GenericPlaceHierarchyController.php:123
+#, php-format
+msgid "%s lowest-level place"
+msgid_plural "%s lowest-level places"
+msgstr[0] "%s Ort der untersten Ebene"
+msgstr[1] "%s Orte der untersten Ebene"
+
 #: resources/views/admin/vesta_components.phtml:46
 msgctxt "as in \"Move up\""
 msgid "up"
